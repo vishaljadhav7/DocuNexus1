@@ -35,7 +35,7 @@ class UnstructuredService:
     def _parse_pdf_sync(self, pdf_path:str):
         from unstructured.partition.pdf import partition_pdf
         from unstructured.chunking.title import chunk_by_title
-        
+                
         elements = partition_pdf(
             filename=pdf_path,
             strategy="fast",  # High resolution for better extraction
@@ -43,7 +43,7 @@ class UnstructuredService:
             extract_image_block_types=["Image"],
             chunking_strategy="by_title",
             max_characters=self.settings.chunk_size,    
-            overlap=self.settings.chunk_overlap
+            overlap=self.settings.chunk_overlap,
         )
         chunks = chunk_by_title(elements=elements, max_characters=3000, new_after_n_chars=2400, combine_text_under_n_chars=500)
         return chunks

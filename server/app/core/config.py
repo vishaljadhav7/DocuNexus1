@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     gemini_model : str = "gemini-3.1-flash-lite"
     gemini_embedding_model: str = "gemini-embedding-2"
     
+    
+    unstructured_api_key: str = ""
+    unstructured_api_url: str = "https://api.unstructuredapp.io"        
+    unstructured_strategy: str = "fast"   # "hi_res" for tables/images
+    
+    
     pinecone_api_key : str
     pinecone_index_name : str
     pinecone_environment : str

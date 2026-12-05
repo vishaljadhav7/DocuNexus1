@@ -8,6 +8,7 @@ from app.schemas.query import ChunkSummaryDTO, QueryResponseDTO
 from app.models.query import QueryResponse
 from app.core.database import AsyncSession
 from app.core.exceptions import DocumentNotFoundError, EmbeddingError, VectorStoreError
+import asyncio
 
 import logging
 
@@ -24,6 +25,16 @@ class QueryService:
         self.document_chunk_repo = DocumentChunkRepository()
         self.rag_service = RAGAgentService()
         self.query_repo = QueryRepository()
+        
+    @staticmethod
+    def _fuse(*hit_lists, top_k: int = 20, k: int = 60):
+        scores, hits = {}, {}
+        for hit_list in hit_lists:
+            for rank, hit in enumerate(hit_list):
+                scores[hit["id"]] = scores.get(hit["id"], 0) + 1 / (k + rank + 1)
+                hits[hit["id"]] = hit
+        best = sorted(scores, key=scores.get, reverse=True)[:top_k]
+        return [hits[i] for i in best]  
     
     async def process_contract_query(
         self,
@@ -42,14 +53,19 @@ class QueryService:
         
         # Generate embedding
         query_embedding = await self._generate_embedding(query_text)
-           
-        
-        # Vector search
-        embedding_ids = await self._search_similar_chunks(
-            query_embedding,
-            pinecone_service
+                   
+        # Vector search + BM25 search
+        doc_filter = {"document_id": {"$eq": document_id}}
+        vector_hits, keyword_hits = await asyncio.gather(
+            pinecone_service.query_similar(query_embedding, top_k=5, filter=doc_filter),
+            pinecone_service.search_text(query_text, top_k=5, filter=doc_filter),
         )
         
+        # Reciprocal rank fusion
+        candidates = self._fuse(vector_hits, keyword_hits)
+        
+        # Re ranking
+        embedding_ids = await pinecone_service.rerank(query_text, candidates, top_n=5)
         
         # Retrieve chunks
         chunk_summaries = await self._retrieve_chunk_summaries(

@@ -1,7 +1,6 @@
 from app.celery_app import celery_app
 from app.models.document import Document, DocumentChunk, ProcessingStatus
-from app.models.user import User
-from app.services.unstructured_service import UnstructuredService
+from app.services.unstructured_service import  UnstructuredService
 from app.services.gemini_service import GeminiService
 from app.services.pinecone_service import PineconeService
 from sqlalchemy.exc import SQLAlchemyError
@@ -52,7 +51,10 @@ def process_document_task(self, document_id: str):
             embedding_vectors = [
                 {
                     "embedding_id": chunk['embed_data']['embedding_id'],
-                    "embedding": chunk['embed_data']['embedding']
+                    "embedding": chunk['embed_data']['embedding'],
+                    "text": chunk['metadata']['raw_text'] or chunk['summary'],
+                    "document_id": document_id,
+                    "user_id": document.user_id,
                 }
                 for chunk in summarised_chunks
             ]

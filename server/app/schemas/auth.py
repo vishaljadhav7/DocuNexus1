@@ -3,7 +3,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 class SignInRequest(BaseModel):
     """Sign in request schema"""
-    email: str = EmailStr
+    email: EmailStr
     password: str = Field(..., min_length=8, max_length=20)
     
     model_config = {
