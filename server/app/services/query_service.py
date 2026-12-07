@@ -34,7 +34,7 @@ class QueryService:
                 scores[hit["id"]] = scores.get(hit["id"], 0) + 1 / (k + rank + 1)
                 hits[hit["id"]] = hit
         best = sorted(scores, key=scores.get, reverse=True)[:top_k]
-        return [hits[i] for i in best]  
+        return [hits[i] for i in best]
     
     async def process_contract_query(
         self,
@@ -57,8 +57,8 @@ class QueryService:
         # Vector search + BM25 search
         doc_filter = {"document_id": {"$eq": document_id}}
         vector_hits, keyword_hits = await asyncio.gather(
-            pinecone_service.query_similar(query_embedding, top_k=5, filter=doc_filter),
-            pinecone_service.search_text(query_text, top_k=5, filter=doc_filter),
+            pinecone_service.query_similar(query_embedding, top_k=20, filter=doc_filter),
+            pinecone_service.search_text(query_text, top_k=20, filter=doc_filter),
         )
         
         # Reciprocal rank fusion

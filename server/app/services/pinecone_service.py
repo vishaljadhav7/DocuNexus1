@@ -119,11 +119,27 @@ class PineconeService:
             result = await self._index.documents.search(
                 namespace=NAMESPACE, top_k=top_k, filter=filter,
                 score_by=[{"type": "dense_vector", "fields": ["embedding"], "values": query_vector}],
+                include_fields=["text"],
             )
-            return [{"id": m.id, "score": m.score} for m in result.matches]
+            return [{"id": m.id, "text": m.get("text", "")} for m in result.matches]
         except Exception as e:
             logger.error(f"Pinecone query failed: {str(e)}")
-            raise VectorStoreError(f"Query failed: {str(e)}")        
+            raise VectorStoreError(f"Query failed: {str(e)}")
+    
+    async def search_text(self, query_text: str, top_k: int = 5, filter=None):
+        """Keyword search (BM25)."""
+        if not self._index:
+            raise VectorStoreError("Vector store not connected")
+        try:
+            result = await self._index.documents.search(
+                namespace=NAMESPACE, top_k=top_k, filter=filter,
+                score_by=[{"type": "text", "fields": ["text"], "query": query_text}],
+                include_fields=["text"],
+            )
+            return [{"id": m.id, "text": m.get("text", "")} for m in result.matches]
+        except Exception as e:
+            logger.warning(f"Pinecone keyword search failed: {str(e)}")
+            return []     
     
     async def delete_vectors(self, ids: List[str]) -> Dict[str, Any]:
         """Delete vectors by IDs"""
@@ -139,20 +155,6 @@ class PineconeService:
             raise VectorStoreError(f"Failed to delete vectors: {str(e)}")
         
         
-    async def search_text(self, query_text: str, top_k: int = 5, filter=None) -> List[str]:
-        """Keyword search (BM25) on the chunk text. Returns ids, best match first."""
-        if not self._index:
-            raise VectorStoreError("Vector store not connected")
-        try:
-            result = await self._index.documents.search(
-                namespace=NAMESPACE, top_k=top_k, filter=filter,
-                score_by=[{"type": "text", "fields": ["text"], "query": query_text}],
-            )
-            return [m.id for m in result.matches]
-        except Exception as e:
-            logger.warning(f"Pinecone keyword search failed: {str(e)}")   # optional half: semantic search still answers
-            return []    
-
     async def rerank(self, query_text: str, hits: List[Dict[str, Any]], top_n: int = 5) -> List[str]:
         """Re-score the candidates against the question. Returns ids, best first."""
         if not hits:
