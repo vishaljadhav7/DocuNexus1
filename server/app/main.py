@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.database import engine, Base
+from sqlalchemy import text
+from app.core.database import engine
 from app.core.redis_client import redis_client
 from app.core.config import Settings
 from app.api.v1.auth import router
@@ -9,6 +10,8 @@ from app.middleware.auth_middleware import AuthMiddleware
 from app.api.v1.document import document_router
 from app.services.pinecone_service import PineconeService
 from app.api.v1.query import query_router
+
+
 
 from app.middleware.exception_handler_middleware import register_exception_handlers
 
@@ -21,11 +24,10 @@ async def lifespan(app: FastAPI):
     """
     # Startup phase - initialize services in order
     try:
-        # 1. Database
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-            await conn.commit()
-            print("Database initialized successfully")
+        # 1. Database 
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+        print("Database connected successfully")
         
         # 2. Redis
         await redis_client.connect(settings.redis_url)

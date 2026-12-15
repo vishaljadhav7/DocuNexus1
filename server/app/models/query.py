@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from sqlalchemy import String, Text, DateTime, Float, ForeignKey
+from sqlalchemy import String, Text, DateTime, Float, ForeignKey, ForeignKeyConstraint, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -9,6 +9,16 @@ import uuid
 class QueryResponse(Base):
 
     __tablename__ = "query_responses"
+    
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["document_id", "user_id"],
+            ["documents.id", "documents.user_id"],
+            ondelete="CASCADE",
+            name="fk_query_responses_document_owner",
+        ),
+        Index("ix_query_responses_document_id_created_at", "document_id", "created_at"),
+    )
     
     id: Mapped[str] = mapped_column(
         String(36),
@@ -26,9 +36,7 @@ class QueryResponse(Base):
     
     document_id: Mapped[str] = mapped_column(
         String(36),
-        ForeignKey('documents.id', ondelete='CASCADE'),
-        nullable=False,
-        index=True
+        nullable=False
     )
     
     query_text: Mapped[str] = mapped_column(
@@ -61,15 +69,17 @@ class QueryResponse(Base):
     )
     
     user: Mapped["User"] = relationship(
-        "User",       
+        "User",
         back_populates="query_responses",
         lazy="noload",
-        init=False
+        init=False,
+        overlaps="document,document_query",
     )
-    
+
     document: Mapped["Document"] = relationship(
         "Document",
         lazy="noload",
         init=False,
         back_populates="document_query",
+        overlaps="user,query_responses",
     )

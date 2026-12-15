@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, Dict, List
-from sqlalchemy import String, DateTime, Text, Enum as SQLEnum, Integer, ForeignKey, Boolean
+from sqlalchemy import String, DateTime, Text, Enum as SQLEnum, Integer, ForeignKey, Boolean, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import JSONB
@@ -20,6 +20,10 @@ class ProcessingStatus(str, enum.Enum):
 class Document(Base):
     """Document model for uploaded PDFs"""
     __tablename__ = "documents"
+    
+    __table_args__ = (
+        UniqueConstraint("id", "user_id", name="uq_documents_id_user_id"),
+    )
     
     id: Mapped[str] = mapped_column(
         String(36),
@@ -105,7 +109,8 @@ class Document(Base):
         back_populates="document",
         init=False,
         lazy="noload",
-        cascade="all, delete-orphan" 
+        cascade="all, delete-orphan",
+        overlaps="user,query_responses",
     )
 
 

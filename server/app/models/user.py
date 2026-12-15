@@ -19,7 +19,7 @@ class User(Base):
     )
 
     email: Mapped[str] = mapped_column(
-        String(20),
+        String(255),
         unique=True,
         index=True,
         nullable=False
@@ -70,5 +70,6 @@ class User(Base):
         back_populates="user",
         lazy="noload",
         init=False,
-        cascade="all, delete-orphan"
+        cascade="all, delete-orphan",
+        overlaps="document,document_query",
     )
