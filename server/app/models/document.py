@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, Dict, List
-from sqlalchemy import String, DateTime, Text, Enum as SQLEnum, Integer, ForeignKey, Boolean, UniqueConstraint
+from sqlalchemy import String, DateTime, Text, Enum as SQLEnum, Integer, ForeignKey, Boolean, UniqueConstraint, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import JSONB
@@ -23,6 +23,7 @@ class Document(Base):
     
     __table_args__ = (
         UniqueConstraint("id", "user_id", name="uq_documents_id_user_id"),
+        Index("ix_documents_user_id_created_at", "user_id", "created_at"),
     )
     
     id: Mapped[str] = mapped_column(
@@ -31,12 +32,13 @@ class Document(Base):
         default=lambda: str(uuid.uuid4()),
         init=False
     )
+    
     user_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey('users.id', ondelete='CASCADE'),
-        nullable=False,
-        index=True
+        nullable=False
     )
+    
     filename: Mapped[str] = mapped_column(
         String(255),
         nullable=False
